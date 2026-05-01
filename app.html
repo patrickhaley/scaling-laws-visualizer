@@ -1,0 +1,1061 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Scaling Laws — Interactive Visualizer</title>
+  <style>
+    :root {
+      --bg: #0e1116;
+      --panel: #161b22;
+      --border: #2a313c;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --good: #3fb950;
+      --warn: #d29922;
+      --bad: #f85149;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    }
+
+    .wrap {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 32px 24px 64px;
+    }
+
+    h1 {
+      font-size: 28px;
+      margin: 0 0 6px;
+      letter-spacing: -0.01em;
+    }
+
+    h2 {
+      font-size: 18px;
+      margin: 0 0 4px;
+    }
+
+    .lede {
+      color: var(--muted);
+      margin: 0 0 32px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 22px;
+      margin-bottom: 18px;
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .panel-sub {
+      color: var(--muted);
+      margin: 4px 0 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    @media (max-width: 800px) {
+      .grid-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .slider-card {
+      background: #0e131a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+
+    .slider-card .label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .slider-card .label .name {
+      font-weight: 600;
+    }
+
+    .slider-card .label .val {
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .slider-card .loss {
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      margin-top: 4px;
+    }
+
+    .slider-card .loss .num {
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 18px;
+    }
+
+    .slider-card .caption {
+      color: var(--muted);
+      font-size: 12.5px;
+      margin-top: 6px;
+      min-height: 32px;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      background: #30363d;
+      border-radius: 2px;
+      margin: 12px 0 6px;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+      border: 0;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+      border: 0;
+    }
+
+    .chip {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .chip.good {
+      background: rgba(63, 185, 80, 0.15);
+      color: var(--good);
+    }
+
+    .chip.warn {
+      background: rgba(210, 153, 34, 0.15);
+      color: var(--warn);
+    }
+
+    .chip.bad {
+      background: rgba(248, 81, 73, 0.15);
+      color: var(--bad);
+    }
+
+    .stat-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px 28px;
+      margin: 12px 0 4px;
+    }
+
+    .stat {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stat .k {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .stat .v {
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      font-size: 16px;
+    }
+
+    .compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 700px) {
+      .compare {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .col {
+      background: #0e131a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .col h3 {
+      font-size: 13px;
+      margin: 0 0 8px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .col.optimal {
+      border-color: rgba(63, 185, 80, 0.4);
+    }
+
+    .col.naive {
+      border-color: rgba(248, 81, 73, 0.3);
+    }
+
+    .bar {
+      height: 22px;
+      display: flex;
+      border-radius: 6px;
+      overflow: hidden;
+      margin: 10px 0 6px;
+    }
+
+    .bar>div {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: #0b1018;
+    }
+
+    .legend {
+      display: flex;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+
+    .legend span::before {
+      content: "";
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+
+    .legend .l-n::before {
+      background: #58a6ff;
+    }
+
+    .legend .l-b::before {
+      background: #d29922;
+    }
+
+    .legend .l-s::before {
+      background: #bc8cff;
+    }
+
+    footer {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 24px;
+      line-height: 1.6;
+    }
+
+    footer a {
+      color: var(--accent);
+    }
+
+    .eq {
+      font-family: "SF Mono", Menlo, monospace;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .mini-chart {
+      width: 100%;
+      height: 90px;
+    }
+
+    /* Unified "scale" panel */
+    .scale-panel {
+      background: linear-gradient(180deg, #161b22 0%, #131820 100%);
+    }
+
+    .scale-slider-wrap {
+      position: relative;
+      padding: 0 0 30px;
+    }
+
+    .scale-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 10px;
+      border-radius: 5px;
+      background: linear-gradient(90deg,
+          #6e1b18 0%, #6e1b18 8.3%,
+          #1c5e2a 8.3%, #2d8e3f 50%, #1c5e2a 83.3%,
+          #6e5912 83.3%, #6e5912 100%);
+      margin: 6px 0 4px;
+      outline: none;
+    }
+
+    .scale-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #fff;
+      border: 3px solid var(--accent);
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+    }
+
+    .scale-slider::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #fff;
+      border: 3px solid var(--accent);
+      cursor: pointer;
+    }
+
+    .zone-labels {
+      display: grid;
+      grid-template-columns: 8.3% 75% 16.7%;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .zone-labels .z {
+      padding: 2px 4px;
+      text-align: center;
+      border-radius: 3px;
+    }
+
+    .zone-labels .z.too-small {
+      background: rgba(248, 81, 73, 0.12);
+      color: #ff8a85;
+    }
+
+    .zone-labels .z.sweet {
+      background: rgba(63, 185, 80, 0.15);
+      color: #6cd575;
+    }
+
+    .zone-labels .z.extrap {
+      background: rgba(210, 153, 34, 0.15);
+      color: #e8c474;
+    }
+
+    .status-banner {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin: 14px 0 4px;
+      font-weight: 600;
+    }
+
+    .status-banner .icon {
+      font-size: 18px;
+    }
+
+    .status-banner.good {
+      background: rgba(63, 185, 80, 0.12);
+      color: #6cd575;
+      border: 1px solid rgba(63, 185, 80, 0.3);
+    }
+
+    .status-banner.warn {
+      background: rgba(210, 153, 34, 0.12);
+      color: #e8c474;
+      border: 1px solid rgba(210, 153, 34, 0.3);
+    }
+
+    .status-banner.bad {
+      background: rgba(248, 81, 73, 0.12);
+      color: #ff8a85;
+      border: 1px solid rgba(248, 81, 73, 0.3);
+    }
+
+    /* Under-the-hood: deviation indicator on each card */
+    .slider-card.dev-good {
+      border-color: rgba(63, 185, 80, 0.45);
+      box-shadow: 0 0 0 1px rgba(63, 185, 80, 0.2) inset;
+    }
+
+    .slider-card.dev-warn {
+      border-color: rgba(210, 153, 34, 0.45);
+    }
+
+    .slider-card.dev-bad {
+      border-color: rgba(248, 81, 73, 0.45);
+    }
+
+    .dev-chip {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    .dev-chip.good {
+      background: rgba(63, 185, 80, 0.18);
+      color: #6cd575;
+    }
+
+    .dev-chip.warn {
+      background: rgba(210, 153, 34, 0.18);
+      color: #e8c474;
+    }
+
+    .dev-chip.bad {
+      background: rgba(248, 81, 73, 0.18);
+      color: #ff8a85;
+    }
+
+    .rows {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 160px 1fr 130px;
+      gap: 14px;
+      align-items: center;
+    }
+
+    @media (max-width: 700px) {
+      .row {
+        grid-template-columns: 110px 1fr 100px;
+      }
+    }
+
+    .row .lab {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .row .lab small {
+      display: block;
+      color: var(--muted);
+      font-weight: 400;
+      font-size: 11.5px;
+      margin-top: 2px;
+    }
+
+    .row .track {
+      height: 20px;
+      background: #0a0e14;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .row .fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 120ms linear, background 120ms linear;
+    }
+
+    .row .num {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      text-align: right;
+    }
+
+    .fill-c {
+      background: linear-gradient(90deg, #1f6feb, #58a6ff);
+    }
+
+    .fill-n {
+      background: linear-gradient(90deg, #6e40c9, #bc8cff);
+    }
+
+    .fill-d {
+      background: linear-gradient(90deg, #9e6a03, #d29922);
+    }
+
+    .fill-l {
+      background: linear-gradient(90deg, #f85149, #ff7b72);
+    }
+
+    .takeaway {
+      margin-top: 18px;
+      padding: 14px 16px;
+      background: #0a0e14;
+      border-left: 3px solid var(--accent);
+      border-radius: 4px;
+      color: var(--text);
+      line-height: 1.55;
+    }
+
+    .takeaway b {
+      color: var(--accent);
+    }
+
+    details.deep {
+      margin-top: 8px;
+    }
+
+    details.deep>summary {
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 13px;
+      padding: 10px 0;
+      user-select: none;
+    }
+
+    details.deep[open]>summary {
+      color: var(--accent);
+    }
+
+    .gist {
+      background: #0e131a;
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 6px;
+      padding: 14px 16px;
+      margin: 0 0 18px;
+      color: var(--text);
+      line-height: 1.6;
+      font-size: 14.5px;
+    }
+
+    .gist b {
+      color: var(--accent);
+    }
+
+    .gist .src {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 6px;
+    }
+
+    .gist .src a {
+      color: var(--muted);
+    }
+  </style>
+</head>
+
+<body>
+  <div id="root"></div>
+
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/prop-types@15/prop-types.min.js"></script>
+  <script crossorigin src="https://unpkg.com/recharts@2.12.7/umd/Recharts.js"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.24.7/babel.min.js"></script>
+
+  <script type="text/babel" data-presets="react">
+    const { useState, useMemo, useEffect } = React;
+    const {
+      LineChart, Line, XAxis, YAxis, ReferenceDot, ResponsiveContainer, Tooltip,
+    } = Recharts;
+
+    // --- Constants from Kaplan et al. 2020 (§1.2) ---
+    const N_C = 8.8e13;     // critical params (non-embedding)
+    const D_C = 5.4e13;     // critical tokens
+    const CMIN_C = 3.1e8;   // critical compute, PF-days
+    const ALPHA_N = 0.076;
+    const ALPHA_D = 0.095;
+    const ALPHA_C = 0.050;
+
+    // Empirical optimal-allocation exponents (Eq. 1.7 / Fig. 3)
+    const EXP_N = 0.73;
+    const EXP_B = 0.24;
+    const EXP_S = 0.03;
+
+    // --- Scaling laws ---
+    const lossN = (N) => Math.pow(N_C / N, ALPHA_N);
+    const lossD = (D) => Math.pow(D_C / D, ALPHA_D);
+    const lossC = (C) => Math.pow(CMIN_C / C, ALPHA_C);
+    const lossND = (N, D) =>
+      Math.pow(Math.pow(N_C / N, ALPHA_N / ALPHA_D) + D_C / D, ALPHA_D);
+
+    // --- Helpers ---
+    function fmtNum(x) {
+      if (x === 0) return "0";
+      const abs = Math.abs(x);
+      if (abs >= 1e12) return (x / 1e12).toFixed(2) + "T";
+      if (abs >= 1e9) return (x / 1e9).toFixed(2) + "B";
+      if (abs >= 1e6) return (x / 1e6).toFixed(2) + "M";
+      if (abs >= 1e3) return (x / 1e3).toFixed(2) + "K";
+      if (abs >= 1) return x.toFixed(2);
+      if (abs >= 0.001) return x.toFixed(3);
+      return x.toExponential(2);
+    }
+    function fmtCompute(c) {
+      if (c >= 1e6) return (c / 1e6).toFixed(2) + "M PF-days";
+      if (c >= 1e3) return (c / 1e3).toFixed(2) + "K PF-days";
+      if (c >= 1) return c.toFixed(2) + " PF-days";
+      return c.toExponential(2) + " PF-days";
+    }
+
+    // --- Slider with log-space integer steps ---
+    function LogSlider({ label, unit, min, max, step, log10val, setLog10val, lossLine, eq, optimalLog10 }) {
+      const value = Math.pow(10, log10val);
+      const points = useMemo(() => {
+        const pts = [];
+        for (let e = min; e <= max; e += 0.1) {
+          const v = Math.pow(10, e);
+          pts.push({ x: e, loss: lossLine(v) });
+        }
+        return pts;
+      }, [min, max, lossLine]);
+      const cur = lossLine(value);
+      // Deviation from current optimal (in log-decades)
+      const dev = (typeof optimalLog10 === "number") ? Math.abs(log10val - optimalLog10) : null;
+      let devClass = "", chipClass = "good", chipText = "Optimal";
+      if (dev !== null) {
+        if (dev < 0.15) { devClass = "dev-good"; chipClass = "good"; chipText = "Optimal"; }
+        else if (dev < 0.6) { devClass = "dev-warn"; chipClass = "warn"; chipText = (log10val < optimalLog10 ? "Below optimal" : "Above optimal"); }
+        else { devClass = "dev-bad"; chipClass = "bad"; chipText = (log10val < optimalLog10 ? "Far below optimal" : "Far above optimal"); }
+      }
+      const optimalLossPoint = (typeof optimalLog10 === "number" && optimalLog10 >= min && optimalLog10 <= max)
+        ? lossLine(Math.pow(10, optimalLog10)) : null;
+      return (
+        <div className={"slider-card " + devClass}>
+          <div className="label">
+            <span className="name">
+              {label}
+              {dev !== null && <span className={"dev-chip " + chipClass}>{chipText}</span>}
+            </span>
+            <span className="val">{fmtNum(value)} {unit}</span>
+          </div>
+          <input
+            type="range"
+            min={min} max={max} step={step}
+            value={log10val}
+            onChange={(e) => setLog10val(parseFloat(e.target.value))}
+          />
+          <div className="loss">
+            Predicted loss: <span className="num">{cur.toFixed(3)}</span>
+          </div>
+          <div className="eq">{eq}</div>
+          <div className="mini-chart">
+            <ResponsiveContainer>
+              <LineChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+                <XAxis dataKey="x" type="number" domain={[min, max]} hide />
+                <YAxis hide domain={["auto", "auto"]} />
+                <Line type="monotone" dataKey="loss" stroke="#58a6ff" dot={false} strokeWidth={2} isAnimationActive={false} />
+                {optimalLossPoint !== null && (
+                  <ReferenceDot x={optimalLog10} y={optimalLossPoint} r={5} fill="#3fb950" stroke="#0e1116" strokeWidth={1.5} ifOverflow="extendDomain" />
+                )}
+                <ReferenceDot x={log10val} y={cur} r={4} fill="#58a6ff" stroke="#fff" strokeWidth={1} />
+                <Tooltip
+                  contentStyle={{ background: "#0e131a", border: "1px solid #2a313c", borderRadius: 6, fontSize: 12 }}
+                  labelStyle={{ color: "#8b949e" }}
+                  labelFormatter={(v) => `10^${v.toFixed(1)}`}
+                  formatter={(v) => v.toFixed(3)}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      );
+    }
+
+    function App() {
+      // Top "scale" slider — drives all three resources together
+      const [scale, setScale] = useState(2.0);
+
+      // Panel 1 / 2 sliders
+      const [logN, setLogN] = useState(8);   // 1e8 params
+      const [logD, setLogD] = useState(9);   // 1e9 tokens
+      const [logCmin, setLogCmin] = useState(0); // 1 PF-day
+
+      // Panel 3 slider
+      const [logC, setLogC] = useState(2);   // 100 PF-days
+
+      // --- Unified scale: one slider drives compute, model, data, loss ---
+      // C grows as 10^scale (PF-days). N ∝ C^0.73, D ∝ C^0.27, loss = (Cc/C)^0.05
+      const unifiedC = Math.pow(10, scale);
+      const N_anchor = 1e7;     // 10M params at scale=0 (1 PF-day)
+      const D_anchor = 1e9;     // 1B tokens at scale=0
+      const unifiedN = N_anchor * Math.pow(unifiedC, EXP_N);
+      // D = B * S; B ∝ C^0.24, S ∝ C^0.03  →  D ∝ C^0.27
+      const unifiedD = D_anchor * Math.pow(unifiedC, EXP_B + EXP_S);
+      const unifiedLoss = lossC(unifiedC);
+
+      // Bars: each scaled to the slider's full sweep so the *differential growth* is visible.
+      // At scale=6 (max), each value reaches some "max"; we map current/max to %.
+      const maxC = Math.pow(10, 6);
+      const maxN = N_anchor * Math.pow(maxC, EXP_N);
+      const maxD = D_anchor * Math.pow(maxC, EXP_B + EXP_S);
+      // Use log scale for the bar fills so 10× steps look uniform
+      const logFrac = (cur, max) => Math.max(0, Math.min(100, 100 * Math.log10(cur) / Math.log10(max)));
+      const barC = logFrac(unifiedC, maxC);
+      const barN = logFrac(unifiedN, maxN);
+      const barD = logFrac(unifiedD, maxD);
+      // Loss bar: shrinks as model gets better. At scale=0, loss ≈ 8.55; at scale=6, loss ≈ 0.755.
+      const lossMin = lossC(maxC);
+      const lossMax = lossC(1);
+      const barL = 100 * (unifiedLoss - lossMin) / (lossMax - lossMin);
+
+      // --- Main slider zone status ---
+      // Paper validates these laws across ~7 orders of magnitude. Slider goes 0..6 (1 → 1M PF-days).
+      // Below 0.5 the regime is too small to learn; above 5.0 we're extrapolating past empirical data.
+      let mainStatus;
+      if (scale < 0.5) {
+        mainStatus = {
+          cls: "bad", icon: "⚠", title: "Too small to be useful",
+          msg: "At this tiny scale, models can barely learn meaningful patterns. The recipe still applies, but the results aren't useful."
+        };
+      } else if (scale > 5.0) {
+        mainStatus = {
+          cls: "warn", icon: "↗", title: "Extrapolated past the paper's data",
+          msg: "The paper's measurements stop here. The trends are predicted to continue, but at this scale you're betting on extrapolation."
+        };
+      } else {
+        mainStatus = {
+          cls: "good", icon: "✓", title: "In the empirically validated sweet spot",
+          msg: "This is the range Kaplan et al. measured directly. Loss falls as a smooth power law with every step right."
+        };
+      }
+
+      // --- Sync under-the-hood sliders to optimal values whenever scale changes ---
+      // Optimal log10 values given the current scale:
+      const opt_logN = 7 + EXP_N * scale;                  // anchor 1e7 at scale 0
+      const opt_logD = 9 + (EXP_B + EXP_S) * scale;        // anchor 1e9 at scale 0
+      const opt_logCmin = scale;                              // C in PF-days
+      useEffect(() => {
+        setLogN(opt_logN);
+        setLogD(opt_logD);
+        setLogCmin(opt_logCmin);
+        setLogC(scale);
+      }, [scale]);
+
+      // --- Panel 2: joint loss + overfitting status ---
+      const N = Math.pow(10, logN);
+      const D = Math.pow(10, logD);
+      const Lsolo = lossN(N);
+      const Ljoint = lossND(N, D);
+      const penalty = Ljoint - Lsolo;
+      // Paper's rule of thumb: D ~ N^0.74. Compare D to required D for current N.
+      const D_req = Math.pow(N, 0.74);          // raw scale (no constant)
+      const D_baseline = Math.pow(1e8, 0.74);   // anchor: at 1e8 params, ~3.7e9 tokens "feels right"
+      const D_target = (D_baseline === 0) ? 1 : (3.7e9 / D_baseline) * D_req;
+      const ratio = D / D_target; // >=1 means well-fed, <1 means data-starved
+      let status = { cls: "good", text: "Well-fed", note: "Adding data won't help much — scale up the model." };
+      if (ratio < 0.2) status = { cls: "bad", text: "Data-starved", note: "This model is starving — add tokens or shrink the model." };
+      else if (ratio < 1.0) status = { cls: "warn", text: "Underfed", note: "More data would still help — scaling N alone hits diminishing returns." };
+
+      // --- Panel 3: optimal compute allocation ---
+      // Anchor at C_ref = 1 PF-day with rough reference values, then scale by exponents.
+      const C = Math.pow(10, logC);
+      const N_ref = 1e7, B_ref = 5e5, S_ref = 5e4;  // illustrative anchors
+      const N_opt = N_ref * Math.pow(C, EXP_N);
+      const B_opt = B_ref * Math.pow(C, EXP_B);
+      const S_opt = S_ref * Math.pow(C, EXP_S);
+      const D_opt = B_opt * S_opt;
+
+      // "Naive" counterfactual: train a small model fully to convergence on all of C.
+      // Convergence means S grows with the rest of compute — exponent on S → 1.
+      // Pick a "small" model fixed at N_ref, then S = C/(6*N_ref*B_ref).
+      const N_naive = N_ref;
+      const B_naive = B_ref;
+      const S_naive = (C * 8.64e19) / (6 * N_naive * B_naive); // C in PF-days → FLOPs
+
+      const lossOptimal = lossC(C); // best possible at this compute
+      const lossNaive = lossN(N_naive); // naive can't go below model-size floor
+
+      // Stack bar showing how each 10× in C is "spent" — exponents normalised.
+      const totalExp = EXP_N + EXP_B + EXP_S;
+      const pctN = 100 * EXP_N / totalExp;
+      const pctB = 100 * EXP_B / totalExp;
+      const pctS = 100 * EXP_S / totalExp;
+
+      return (
+        <div className="wrap">
+          <h1>Scaling Laws, Interactively</h1>
+          <p className="lede">
+            One slider. Three resources. Errors fall in lockstep — but each grows at a different speed.
+          </p>
+
+          <div className="gist">
+            In 2020, OpenAI researchers trained hundreds of language models at vastly different sizes and
+            found a clean mathematical recipe: a model's prediction errors fall in a smooth, predictable
+            curve as you scale up its <b>size</b>, its <b>training data</b>, and the <b>compute</b> used
+            to train it — and the three ingredients have to grow together in fixed proportions, with
+            most of the growth going into a bigger model.
+            <span className="src">
+              Kaplan et al., <a href="https://arxiv.org/abs/2001.08361" target="_blank" rel="noreferrer">
+                Scaling Laws for Neural Language Models</a> (2020).
+            </span>
+          </div>
+
+          <div className="panel scale-panel">
+            <div className="panel-head">
+              <div>
+                <h2>Pull the slider — watch everything move together</h2>
+                <div className="panel-sub">
+                  Slide right to scale the project up. As compute grows, the model and the data have to grow
+                  with it — but at <em>different rates</em>. The model's prediction errors drop as a smooth result.
+                </div>
+              </div>
+            </div>
+
+            <div className="scale-slider-wrap">
+              <input
+                className="scale-slider"
+                type="range" min={0} max={6} step={0.05}
+                value={scale}
+                onChange={(e) => setScale(parseFloat(e.target.value))}
+              />
+              <div className="zone-labels">
+                <div className="z too-small">Too small</div>
+                <div className="z sweet">Empirically validated sweet spot</div>
+                <div className="z extrap">Extrapolated</div>
+              </div>
+            </div>
+
+            <div className={"status-banner " + mainStatus.cls}>
+              <span className="icon">{mainStatus.icon}</span>
+              <span><b>{mainStatus.title}.</b> {mainStatus.msg}</span>
+            </div>
+
+            <div className="rows">
+              <div className="row">
+                <div className="lab">Compute<small>how much electricity & GPU time you spend</small></div>
+                <div className="track"><div className="fill fill-c" style={{ width: barC + "%" }}></div></div>
+                <div className="num">{fmtCompute(unifiedC)}</div>
+              </div>
+              <div className="row">
+                <div className="lab">Model size<small>how many "knobs" the model has</small></div>
+                <div className="track"><div className="fill fill-n" style={{ width: barN + "%" }}></div></div>
+                <div className="num">{fmtNum(unifiedN)} params</div>
+              </div>
+              <div className="row">
+                <div className="lab">Training data<small>how much text it reads</small></div>
+                <div className="track"><div className="fill fill-d" style={{ width: barD + "%" }}></div></div>
+                <div className="num">{fmtNum(unifiedD)} tokens</div>
+              </div>
+              <div className="row">
+                <div className="lab">Prediction errors<small>lower is better — bar shrinks as it gets smarter</small></div>
+                <div className="track"><div className="fill fill-l" style={{ width: barL + "%" }}></div></div>
+                <div className="num" style={{ color: "var(--bad)" }}>{unifiedLoss.toFixed(3)}</div>
+              </div>
+            </div>
+
+            <div className="takeaway">
+              <b>Summary:</b> To make a language model smarter, you can't just buy more
+              of one thing. You need a <b>bigger model</b>, <b>more data</b>, and <b>more compute</b> — and
+              they're locked together in a fixed recipe. Every time you spend <b>10× more compute</b>,
+              the model gets ~<b>5×</b> bigger, the data only ~<b>2×</b> bigger, and the training time
+              barely budges. Errors drop by a steady ~<b>11%</b> for every 10× of compute. You can't cheat
+              the recipe — starve any one ingredient and the whole thing stalls.
+            </div>
+          </div>
+
+          <details className="deep" open={false}>
+            <summary>▸ Look under the hood — the three power laws separately</summary>
+
+            <div className="panel">
+              <div className="panel-head">
+                <div>
+                  <h2>1. The three power laws</h2>
+                  <div className="panel-sub">Each factor controls loss on its own — when the other two aren't bottlenecking.</div>
+                </div>
+              </div>
+              <div className="grid-3">
+                <LogSlider
+                  label="N — model parameters"
+                  unit=""
+                  min={3} max={12} step={0.1}
+                  log10val={logN} setLog10val={setLogN}
+                  lossLine={lossN}
+                  eq="L(N) = (8.8e13 / N)^0.076"
+                  optimalLog10={opt_logN}
+                />
+                <LogSlider
+                  label="D — dataset tokens"
+                  unit=""
+                  min={6} max={12} step={0.1}
+                  log10val={logD} setLog10val={setLogD}
+                  lossLine={lossD}
+                  eq="L(D) = (5.4e13 / D)^0.095"
+                  optimalLog10={opt_logD}
+                />
+                <LogSlider
+                  label="C — compute (PF-days)"
+                  unit=""
+                  min={-4} max={6} step={0.1}
+                  log10val={logCmin} setLog10val={setLogCmin}
+                  lossLine={lossC}
+                  eq="L(C) = (3.1e8 / C)^0.050"
+                  optimalLog10={opt_logCmin}
+                />
+              </div>
+              <p className="panel-sub" style={{ marginTop: 14, marginBottom: 0 }}>
+                Smooth, predictable, and spanning seven orders of magnitude. Doubling N cuts loss by ~5%
+                (factor 2<sup>-0.076</sup> ≈ 0.95). The exponents differ — D is the steepest in absolute
+                terms, C the gentlest — but every curve is a straight line on a log-log plot.
+              </p>
+            </div>
+
+            <div className="panel">
+              <div className="panel-head">
+                <div>
+                  <h2>2. N and D together — the overfitting cliff</h2>
+                  <div className="panel-sub">Scale only one of them and you fall off the curve. Same N, D sliders as above.</div>
+                </div>
+              </div>
+              <div className={"status-banner " + status.cls}>
+                <span className="icon">{status.cls === "good" ? "✓" : status.cls === "warn" ? "⚠" : "✕"}</span>
+                <span><b>{status.text}.</b> {status.note}</span>
+              </div>
+              <div className="stat-row">
+                <div className="stat"><span className="k">Loss from N alone</span><span className="v">{Lsolo.toFixed(3)}</span></div>
+                <div className="stat"><span className="k">Joint loss L(N,D)</span><span className="v">{Ljoint.toFixed(3)}</span></div>
+                <div className="stat"><span className="k">Overfitting penalty</span>
+                  <span className="v" style={{ color: penalty > 0.02 ? "var(--bad)" : penalty > 0.005 ? "var(--warn)" : "var(--good)" }}>
+                    +{penalty.toFixed(3)}
+                  </span>
+                </div>
+                <div className="stat"><span className="k">D / target (rule-of-thumb)</span>
+                  <span className="v">{ratio >= 1 ? "≥ 1.0×" : ratio.toFixed(2) + "×"}</span>
+                </div>
+              </div>
+              <p className="panel-sub" style={{ marginTop: 4, marginBottom: 0 }}>
+                {status.note} The paper's rule: every 8× in N needs roughly 5× more D — i.e. D ∝ N<sup>0.74</sup>.
+                Hold one fixed and the joint loss bends upward away from the solo law.
+              </p>
+              <p className="eq" style={{ marginTop: 6 }}>L(N, D) = [ (Nc/N)<sup>αN/αD</sup> + Dc/D ]<sup>αD</sup></p>
+            </div>
+
+            <div className="panel">
+              <div className="panel-head">
+                <div>
+                  <h2>3. Spending a fixed compute budget</h2>
+                  <div className="panel-sub">One slider: total compute C. Watch where it should go.</div>
+                </div>
+              </div>
+              <div className="slider-card" style={{ marginBottom: 14 }}>
+                <div className="label">
+                  <span className="name">C — compute budget</span>
+                  <span className="val">{fmtCompute(C)}</span>
+                </div>
+                <input
+                  type="range" min={-2} max={6} step={0.1}
+                  value={logC}
+                  onChange={(e) => setLogC(parseFloat(e.target.value))}
+                />
+              </div>
+
+              <div className="compare">
+                <div className="col optimal">
+                  <h3>Compute-optimal split <span className="chip good" style={{ marginLeft: 6 }}>Recommended</span></h3>
+                  <div className="stat-row">
+                    <div className="stat"><span className="k">Model size N</span><span className="v">{fmtNum(N_opt)}</span></div>
+                    <div className="stat"><span className="k">Batch size B</span><span className="v">{fmtNum(B_opt)}</span></div>
+                    <div className="stat"><span className="k">Steps S</span><span className="v">{fmtNum(S_opt)}</span></div>
+                    <div className="stat"><span className="k">Tokens seen D</span><span className="v">{fmtNum(D_opt)}</span></div>
+                    <div className="stat"><span className="k">Predicted loss</span>
+                      <span className="v" style={{ color: "var(--good)" }}>{lossOptimal.toFixed(3)}</span>
+                    </div>
+                  </div>
+                  <div className="panel-sub" style={{ marginTop: 6, marginBottom: 0 }}>
+                    A very large model, trained on a relatively modest amount of data, stopped well short of convergence.
+                  </div>
+                </div>
+                <div className="col naive">
+                  <h3>Naïve: small model, train to convergence</h3>
+                  <div className="stat-row">
+                    <div className="stat"><span className="k">Model size N</span><span className="v">{fmtNum(N_naive)}</span></div>
+                    <div className="stat"><span className="k">Batch size B</span><span className="v">{fmtNum(B_naive)}</span></div>
+                    <div className="stat"><span className="k">Steps S</span><span className="v">{fmtNum(S_naive)}</span></div>
+                    <div className="stat"><span className="k">Tokens seen D</span><span className="v">{fmtNum(B_naive * S_naive)}</span></div>
+                    <div className="stat"><span className="k">Predicted loss</span>
+                      <span className="v" style={{ color: "var(--bad)" }}>{lossNaive.toFixed(3)}</span>
+                    </div>
+                  </div>
+                  <div className="panel-sub" style={{ marginTop: 6, marginBottom: 0 }}>
+                    Same compute, spent grinding a tiny model into the ground. Loss is floored by the small N.
+                  </div>
+                </div>
+              </div>
+
+              <h3 style={{ marginTop: 18, fontSize: 13, color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                Where each 10× in compute goes
+              </h3>
+              <div className="bar">
+                <div style={{ width: pctN + "%", background: "#58a6ff" }}>N: {pctN.toFixed(0)}%</div>
+                <div style={{ width: pctB + "%", background: "#d29922" }}>B: {pctB.toFixed(0)}%</div>
+                <div style={{ width: pctS + "%", background: "#bc8cff" }}>S: {pctS.toFixed(0)}%</div>
+              </div>
+              <div className="legend">
+                <span className="l-n">N ∝ C<sup>0.73</sup> — bigger model</span>
+                <span className="l-b">B ∝ C<sup>0.24</sup> — bigger batch</span>
+                <span className="l-s">S ∝ C<sup>0.03</sup> — barely more steps</span>
+              </div>
+              <p className="panel-sub" style={{ marginTop: 12, marginBottom: 0 }}>
+                When compute grows 10×, almost three-quarters of that growth should go into making the model
+                larger. Steps barely move. This is the central practical finding: <em>scale up, don't grind down.</em>
+              </p>
+            </div>
+          </details>
+
+          <footer>
+            <strong>Takeaway.</strong> Loss falls as a power law in model size, data, and compute — and within wide
+            limits, architecture barely matters. Scale all three together to stay on the curve. Given a fixed compute
+            budget, the compute-efficient move is a much bigger model trained on modestly more data, stopped well short
+            of convergence.<br /><br />
+            Constants and exponents from Kaplan et al., <a href="https://arxiv.org/abs/2001.08361" target="_blank" rel="noreferrer">
+              Scaling Laws for Neural Language Models</a> (2020), §1.2 and Eq. 1.5–1.7.
+          </footer>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+
+</html>
